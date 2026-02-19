@@ -23,50 +23,39 @@
         return (19/2)*x - 190*y + 399/2
     }
 
-    function getClosestPolygon(x, y, polygonArr){
+    function getClosestPolygon(x, y, polygonArr) {
+        let best = null;
+        let bestZ = -Infinity;
 
-        let min = null;
-         
-        let i = 0;
-        while(i != polygonArr.length){
-            // get z for bayecentric coordinates
-            var b = getZ(x, y, polygonArr[i])
-            if(b > -100 && b < 100){
-                min = polygonArr[i]
+        for (let i = 0; i < polygonArr.length; i++) {
+            const z = getZ(x, y, polygonArr[i]);
+            if (z === null) continue;
+
+            if (z > bestZ) {
+            bestZ = z;
+            best = polygonArr[i];
             }
-            
-            i++;
         }
-        return min
+        return best;
     }
 
 
-    function getZ(x, y, polygon){
-        // p2 = b p3 = c p1= a
-        var a = polygon.p1
-        var b = polygon.p2
-        var c = polygon.p3
-        var u1 = b.x - a.x
-        var u2 = b.y - a.y
-        var u3 = b.z - a.z
-        
-        var v1 = c.x - a.x
-        var v2 = c.y - a.y
-        var v3 = c.z - a.z
+    function getZ(x, y, polygon) {
+        const a = polygon.p1, b = polygon.p2, c = polygon.p3;
+        const u1 = b.x - a.x, u2 = b.y - a.y, u3 = b.z - a.z;
+        const v1 = c.x - a.x, v2 = c.y - a.y, v3 = c.z - a.z;
 
-        var X = x - a.x
-        var Y = y - a.y
+        const X = x - a.x, Y = y - a.y;
+        const delta = u1 * v2 - u2 * v1;
 
-        var delta = u1*v2 - u2*v1
+        if (Math.abs(delta) < 1e-9) return null;
 
-        var u= (X*v2 - Y*v1)/delta
-        var v = (u1*Y-u2*X)/delta
+        const u = (X * v2 - Y * v1) / delta;
+        const v = (u1 * Y - u2 * X) / delta;
 
-        if(u < 0 || v < 0 || u+v > 1 || delta == 0){
-            return -100
-        }
-        var z =  a.z + u*u3 + v*v3
-        return z 
+        if (u < 0 || v < 0 || u + v > 1) return null;
+
+        return a.z + u * u3 + v * v3;
     }
     
 
@@ -74,31 +63,19 @@
         colors = new Array(400).fill("bg-red-500");
     }
 
-    function render(){
+    function render() {
+        for (let row = 0; row < 20; row++) {
+            const y = 1 - (2 * row) / 19;      // 1 .. -1
+            for (let col = 0; col < 20; col++) {
+            const x = -1 + (2 * col) / 19;   // -1 .. 1
+            const id = row * 20 + col;
 
-
-        var x = -1;
-        while(x <= 1.05){
-            var y = -1
-            while(y <= 1.05){
-                var pol = getClosestPolygon(x, y, q.polygons)
-                var id = toId(x,y)
-                 console.log(pol)
-                if(pol != null){
-                   
-                    colors[id] = pol.color
-                }else{
-                    colors[id] = "bg-blue-500"
-                }
-                y+= 0.05;
-               
+            const pol = getClosestPolygon(x, y, q.polygons);
+            colors[id] = pol ? pol.color : "bg-blue-500";
             }
-
-            x  += 0.05;
         }
-       
     }
-const angle = Math.PI / 1800;
+const angle = 10*Math.PI / 1800;
     function clamp(n, lo, hi) {
     return Math.max(lo, Math.min(hi, n));
     }
@@ -142,7 +119,7 @@ const angle = Math.PI / 1800;
         render();
         rotate();
         rotate2()
-        await sleep(1000);
+        await sleep(100);
     }
     }
 
